@@ -25,7 +25,7 @@ from .coordinator import (
     BoldRuntimeData,
     door_sensors,
 )
-from .entity import device_info
+from .entity import device_registry_fields
 from .issues import async_check_issues, async_delete_issues
 from .keys import BoldBluetoothKeys
 from .links import async_follow_links
@@ -157,7 +157,7 @@ def _async_sync_devices(hass: HomeAssistant, entry: BoldConfigEntry) -> None:
     for device in devices.data.values():
         if device.is_gateway and device.id not in devices.connect_device_ids:
             devices.connect_device_ids[device.id] = device_registry.async_get_or_create(
-                config_entry_id=entry.entry_id, **device_info(device)
+                config_entry_id=entry.entry_id, **device_registry_fields(device)
             ).id
 
     entry.runtime_data.events.device_ids = [
@@ -171,11 +171,9 @@ def _async_sync_devices(hass: HomeAssistant, entry: BoldConfigEntry) -> None:
         bold_device = devices.data.get(device_id) if device_id is not None else None
         if bold_device is None:
             devices.connect_device_ids.pop(device_id, None)
-            device_registry.async_update_device(
-                device_entry.id, remove_config_entry_id=entry.entry_id
-            )
+            device_registry.async_remove_device(device_entry.id)
         elif device_entry.sw_version != (
-            sw_version := device_info(bold_device).get("sw_version")
+            sw_version := device_registry_fields(bold_device)["sw_version"]
         ):
             # Firmware was updated, e.g. from the Bold app.
             device_registry.async_update_device(device_entry.id, sw_version=sw_version)
