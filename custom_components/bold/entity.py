@@ -1,6 +1,7 @@
 """Base entity for the Bold integration."""
 
 from collections.abc import Callable, Iterable
+from typing import NotRequired, TypedDict
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -63,22 +64,30 @@ def async_add_device_entities(
     entry.async_on_unload(coordinator.async_add_listener(add_new_entities))
 
 
-def device_info(device: BoldDevice, via_device_id: str | None = None) -> DeviceInfo:
-    """Return the device registry info for a Bold device."""
-    info = DeviceInfo(
-        identifiers={(DOMAIN, str(device.id))},
-        name=device.name,
-        manufacturer=MANUFACTURER,
-        model=device.model_name,
-        sw_version=(
+class DeviceRegistryFields(TypedDict):
+    """Keyword arguments shared by DeviceInfo and the device registry."""
+
+    identifiers: set[tuple[str, str]]
+    name: str
+    manufacturer: str
+    model: str | None
+    sw_version: str | None
+    via_device_id: NotRequired[str]
+
+
+def device_registry_fields(device: BoldDevice) -> DeviceRegistryFields:
+    """Return registry metadata for a Bold device."""
+    return {
+        "identifiers": {(DOMAIN, str(device.id))},
+        "name": device.name,
+        "manufacturer": MANUFACTURER,
+        "model": device.model_name,
+        "sw_version": (
             str(device.actual_firmware_version)
             if device.actual_firmware_version is not None
             else None
         ),
-    )
-    if via_device_id is not None:
-        info["via_device_id"] = via_device_id
-    return info
+    }
 
 
 def _entity_device_info(
@@ -91,7 +100,11 @@ def _entity_device_info(
         if device.gateway_id != device.id
         else None
     )
-    return device_info(device, via_device_id)
+    fields = device_registry_fields(device)
+    if via_device_id is not None:
+        fields["via_device_id"] = via_device_id
+    # The older DeviceInfo TypedDict has additional optional keys.
+    return DeviceInfo(**fields)  # type: ignore[typeddict-item]
 
 
 class BoldEntity(CoordinatorEntity[BoldDeviceCoordinator]):
