@@ -35,6 +35,7 @@ else:
 from .boldsmartlock import BoldClient, BoldError
 from .const import CONF_DOOR_SENSOR, CONF_LOCK, DOMAIN, SUBENTRY_DOOR_SENSOR
 from .links import link_title, lock_name, title_lock_name
+from .oauth import BoldImplementation
 
 # The contact sensors a door can have.
 DOOR_SENSOR_SELECTOR = EntitySelector(
@@ -71,6 +72,17 @@ class OAuth2FlowHandler(
     def logger(self) -> logging.Logger:
         """Return logger."""
         return logging.getLogger(__name__)
+
+    async def async_step_pick_implementation(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Sign in with Bold's public client.
+
+        Entries set up with Home Assistant Cloud or application credentials
+        keep using them, but signing in again moves them to this client.
+        """
+        self.flow_impl = BoldImplementation(self.hass)
+        return await self.async_step_auth()
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak

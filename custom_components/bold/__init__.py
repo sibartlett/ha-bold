@@ -6,14 +6,16 @@ from typing import Any
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_entry_oauth2_flow import (
     ImplementationUnavailableError,
     OAuth2Session,
     async_get_config_entry_implementation,
+    async_register_implementation,
 )
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
 from .boldsmartlock import BoldClient
@@ -29,6 +31,7 @@ from .entity import device_registry_fields
 from .issues import async_check_issues, async_delete_issues
 from .keys import BoldBluetoothKeys
 from .links import async_follow_links
+from .oauth import BoldImplementation
 from .push import async_remove_push, async_setup_push
 from .tracker import BoldBluetoothTracker
 from .unlock import BoldUnlockMethods
@@ -42,6 +45,14 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.UPDATE,
 ]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Make Bold's public client available to the config entries that use it."""
+    async_register_implementation(hass, DOMAIN, BoldImplementation(hass))
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BoldConfigEntry) -> bool:
