@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.3.0 (2026-12-10)
+
+### Sign in without Home Assistant Cloud or your own OAuth client
+
+Bold now provides an OAuth client for this integration, so signing in just
+works: you no longer need a Home Assistant Cloud subscription, or to request a
+client from Bold and add it under **Application credentials**.
+
+New setups and reauthentication always use it. If you set Bold up with Home
+Assistant Cloud or your own client, it keeps working and switches over the next
+time you sign in again. Once it has, you can remove your client under
+**Settings → Devices & services → ⋮ → Application credentials**.
+
+### Ready for upcoming Home Assistant releases
+
+The integration no longer uses device registry features that Home Assistant
+has deprecated.
+
+### Documentation
+
+- Bold Smart Lock is in HACS's default list, so you can find it by searching
+  in HACS, without adding a custom repository.
+
 ## 1.2.2 (2026-10-24)
 
 ### Battery levels match what Bold sends
