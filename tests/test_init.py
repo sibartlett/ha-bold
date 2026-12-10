@@ -9,6 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.config_entry_oauth2_flow import (
     ImplementationUnavailableError,
 )
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -21,8 +22,20 @@ from custom_components.bold.const import (
     DOMAIN,
     EVENT_SCAN_INTERVAL,
 )
+from custom_components.bold.oauth import (
+    AUTH_IMPLEMENTATION,
+    CLIENT_ID as BOLD_CLIENT_ID,
+)
 
-from .conftest import GATEWAY, LOCK
+from .conftest import (
+    CLIENT_ID,
+    CLIENT_SECRET,
+    CLOUD_CLIENT_ID,
+    CLOUD_TOKEN_URL,
+    GATEWAY,
+    LOCK,
+    setup_integration,
+)
 
 
 async def test_setup_and_unload(
@@ -187,3 +200,49 @@ async def test_event_poll_auth_error_starts_reauth(
     assert [flow["context"]["source"] for flow in flows] == [SOURCE_REAUTH]
     error = init_integration.runtime_data.events.last_exception
     assert (error.translation_domain, error.translation_key) == (DOMAIN, "auth_failed")
+
+
+@pytest.mark.usefixtures("setup_credentials", "mock_cloud")
+@pytest.mark.parametrize(
+    ("auth_implementation", "token_url", "client_id", "client_secret"),
+    [
+        (AUTH_IMPLEMENTATION, OAUTH2_TOKEN, BOLD_CLIENT_ID, None),
+        ("cloud", CLOUD_TOKEN_URL, CLOUD_CLIENT_ID, None),
+        (DOMAIN, OAUTH2_TOKEN, CLIENT_ID, CLIENT_SECRET),
+    ],
+    ids=["built_in", "cloud", "application_credentials"],
+)
+async def test_sign_ins_refresh_tokens(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    auth_implementation: str,
+    token_url: str,
+    client_id: str,
+    client_secret: str | None,
+) -> None:
+    """Test entries refresh their tokens with the client they signed in with.
+
+    Entries set up with Home Assistant Cloud or application credentials keep
+    using them.
+    """
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={
+            "auth_implementation": auth_implementation,
+            "token": {**mock_config_entry.data["token"], "expires_at": 0},
+        },
+    )
+    aioclient_mock.post(
+        token_url, json={"access_token": "fresh-token", "expires_in": 3600}
+    )
+    await setup_integration(hass, mock_config_entry, aioclient_mock, [LOCK])
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    (refresh,) = [call for call in aioclient_mock.mock_calls if call[0] == "POST"]
+    assert str(refresh[1]) == token_url
+    assert refresh[2]["client_id"] == client_id
+    assert refresh[2].get("client_secret") == client_secret
+    assert mock_config_entry.data["auth_implementation"] == auth_implementation
+    assert mock_config_entry.data["token"]["access_token"] == "fresh-token"

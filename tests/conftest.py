@@ -17,6 +17,7 @@ from homeassistant.components.application_credentials import (
 from homeassistant.components.lock import DOMAIN as LOCK_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -109,6 +110,12 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Enable loading custom_components."""
 
 
+@pytest.fixture(autouse=True)
+def mock_my(hass: HomeAssistant) -> None:
+    """Treat My Home Assistant as set up: it needs the frontend, not installed."""
+    hass.config.components.add("my")
+
+
 @pytest.fixture
 def devices() -> list[dict[str, Any]]:
     """Return the devices the mocked API returns."""
@@ -141,6 +148,26 @@ async def setup_credentials(hass: HomeAssistant) -> None:
     await async_import_client_credential(
         hass, DOMAIN, ClientCredential(CLIENT_ID, CLIENT_SECRET), DOMAIN
     )
+
+
+CLOUD_CLIENT_ID = "cloud-id"
+CLOUD_TOKEN_URL = "https://cloud.example.com/token"
+
+
+@pytest.fixture
+def mock_cloud(hass: HomeAssistant) -> None:
+    """Offer a stand-in for Home Assistant Cloud's Bold sign-in."""
+
+    async def provide(
+        hass: HomeAssistant, domain: str
+    ) -> list[config_entry_oauth2_flow.AbstractOAuth2Implementation]:
+        return [
+            config_entry_oauth2_flow.LocalOAuth2Implementation(
+                hass, "cloud", CLOUD_CLIENT_ID, "", "", CLOUD_TOKEN_URL
+            )
+        ]
+
+    config_entry_oauth2_flow.async_add_implementation_provider(hass, "cloud", provide)
 
 
 @pytest.fixture

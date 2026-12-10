@@ -65,7 +65,7 @@ def test_matchers() -> None:
     assert not _dhcp_matches("espressif")
 
 
-@pytest.mark.usefixtures("current_request_with_host", "setup_credentials")
+@pytest.mark.usefixtures("current_request_with_host")
 @pytest.mark.parametrize(
     ("source", "discovery_info"),
     [(SOURCE_BLUETOOTH, LOCK_ADVERTISEMENT), (SOURCE_DHCP, CONNECT_DHCP)],

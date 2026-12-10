@@ -47,15 +47,6 @@ You'll need Home Assistant 2026.8 or later.
    Or go to **Settings → Devices & services → Add integration**, and choose
    **Bold Smart Lock**.
 
-To sign in, you'll use either:
-
-- **Home Assistant Cloud**, if you're subscribed: just pick it when asked.
-- **Your own Bold OAuth client**, which Bold issues for free
-  ([request one](https://sesamsolutions.gitlab.io/public-documentation/integration/oauth-authentication.html)).
-  Use `https://my.home-assistant.io/redirect/oauth` as the redirect URI, and
-  add the client ID and secret under
-  **Settings → Devices & services → ⋮ → Application credentials** first.
-
 That's it: your locks and Bold Connects appear automatically. Home Assistant
 may also offer to set Bold up for you, under
 **Settings → Devices & services → Discovered**, when it hears a Bold lock or
